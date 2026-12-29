@@ -254,6 +254,8 @@ private fun InfoPage(n: LiveNetworkInfo, granted: Boolean, onGrant: () -> Unit, 
         Text("اطلاعات سیم‌کارت و تلفن", color = Purple, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         InfoRow("اپراتور", n.carrier)
         InfoRow("وضعیت سیم‌کارت", n.simState)
+        InfoRow("تعداد سیم‌کارت فعال", n.simSlots.size.toString())
+        n.simSlots.forEachIndexed { index, sim -> InfoRow("سیم‌کارت ${index + 1}", sim.substringAfter(": ")) }
         InfoRow("نوع شبکه داده", n.networkType)
         InfoRow("وضعیت سرویس", n.service)
         InfoRow("رومینگ", if (n.roaming) "فعال" else "غیرفعال")
