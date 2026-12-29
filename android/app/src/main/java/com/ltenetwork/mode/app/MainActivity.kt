@@ -146,7 +146,7 @@ private fun LTEHome(openPage: (String) -> Unit) {
         remote = withContext(Dispatchers.IO) { fetchRemoteContent() }
         remoteError = remote == null
         remote?.let {
-            updateDialog = it.force || !versionAtLeast(BuildConfig.VERSION_NAME, it.minimum)
+            updateDialog = it.force || !versionAtLeast(BuildConfig.VERSION_NAME, it.minimum) || !versionAtLeast(BuildConfig.VERSION_NAME, it.latest)
         }
     }
     LaunchedEffect(selected, permissionsGranted) {
@@ -218,7 +218,7 @@ private fun LTEHome(openPage: (String) -> Unit) {
         }
         if (updateDialog) AlertDialog(
             onDismissRequest = { if (remote?.force != true) updateDialog = false },
-            title = { Text("به‌روزرسانی ضروری") },
+            title = { Text(if (remote?.force == true || (remote != null && !versionAtLeast(BuildConfig.VERSION_NAME, remote!!.minimum))) "به‌روزرسانی ضروری" else "نسخه جدید در دسترس است") },
             text = { Text(remote?.updateMessage ?: "برای ادامه، نسخه جدید را نصب کنید.") },
             confirmButton = { TextButton(onClick = { try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(remote?.updateUrl ?: "https://github.com/awl1sh/5G-4G-LTE-Mode/releases"))) } catch (_: Exception) { } }) { Text("دریافت نسخه جدید") } },
             dismissButton = { if (remote?.force != true) TextButton(onClick = { updateDialog = false }) { Text("بعداً") } }
