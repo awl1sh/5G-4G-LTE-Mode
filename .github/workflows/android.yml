@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # This repository uses Git SHA-256 object format; download its source archive
-      # instead of actions/checkout, whose current git init defaults to SHA-1.
       - name: Download source archive
         run: |
           curl -fL https://api.github.com/repos/awl1sh/5G-4G-LTE-Mode/tarball/main -o source.tar.gz
@@ -22,7 +23,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | head -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
