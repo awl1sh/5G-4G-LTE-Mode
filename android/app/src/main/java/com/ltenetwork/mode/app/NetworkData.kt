@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.CellInfoLte
 import android.telephony.TelephonyManager
+import android.telephony.SubscriptionManager
 import androidx.core.content.ContextCompat
 
 data class LiveNetworkInfo(
@@ -16,7 +17,8 @@ data class LiveNetworkInfo(
     val rsrq: Int? = null,
     val roaming: Boolean = false,
     val service: String = "نامشخص",
-    val simState: String = "نامشخص"
+    val simState: String = "نامشخص",
+    val simSlots: List<String> = emptyList()
 )
 
 fun readLiveNetwork(context: Context): LiveNetworkInfo {
