@@ -11,10 +11,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
+      # This repository uses Git SHA-256 object format; download its source archive
+      # instead of actions/checkout, whose current git init defaults to SHA-1.
+      - name: Download source archive
+        run: |
+          curl -fL https://api.github.com/repos/awl1sh/5G-4G-LTE-Mode/tarball/main -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,10 +25,12 @@ jobs:
       - uses: android-actions/setup-android@v3
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - name: Build debug APK
-        working-directory: android
+        working-directory: source/android
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: 5G-4G-LTE-Mode-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: source/android/app/build/outputs/apk/debug/*.apk
