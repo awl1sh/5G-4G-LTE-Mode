@@ -198,7 +198,7 @@ private fun LTEHome(openPage: (String) -> Unit) {
                     }
                 }
                 when (selected) {
-                    0 -> InfoPage(network, permissionsGranted) { permissionLauncher.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ACCESS_FINE_LOCATION)) }
+                    0 -> InfoPage(network, permissionsGranted, { permissionLauncher.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ACCESS_FINE_LOCATION)) }, openPage)
                     1 -> SignalPage(network, signalHistory, permissionsGranted) { permissionLauncher.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ACCESS_FINE_LOCATION)) }
                     2 -> SpeedPage(speedRunning, speedResult, speedError, speedStatus) {
                         speedRunning = true; speedError = ""; speedResult = null; speedStatus = "در حال اندازه‌گیری پینگ، دانلود و آپلود..."
@@ -248,7 +248,7 @@ private fun PermissionNotice(onGrant: () -> Unit) {
 }
 
 @Composable
-private fun InfoPage(n: LiveNetworkInfo, granted: Boolean, onGrant: () -> Unit) {
+private fun InfoPage(n: LiveNetworkInfo, granted: Boolean, onGrant: () -> Unit, open: (String) -> Unit) {
     if (!granted) PermissionNotice(onGrant)
     Panel {
         Text("اطلاعات سیم‌کارت و تلفن", color = Purple, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -263,7 +263,7 @@ private fun InfoPage(n: LiveNetworkInfo, granted: Boolean, onGrant: () -> Unit) 
         InfoRow("LTE RSRP", n.rsrp?.let { "$it dBm" } ?: "در دسترس نیست")
         InfoRow("LTE RSRQ", n.rsrq?.let { "$it dB" } ?: "در دسترس نیست")
         Text("شماره تلفن، IMEI و IMSI به دلایل حریم خصوصی و محدودیت‌های اندروید عمداً جمع‌آوری نمی‌شوند.", color = Color.Gray, fontSize = 12.sp)
-        Action("تنظیمات سیم‌کارت و اپراتور", Icons.Default.SimCard) { }
+        Action("تنظیمات سیم‌کارت و اپراتور", Icons.Default.SimCard) { open("network") }
     }
 }
 
