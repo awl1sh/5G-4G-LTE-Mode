@@ -1,0 +1,18 @@
+<?php
+require_once __DIR__ . '/../bootstrap.php'; require_admin();
+$pdo=db(); $msg='';
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+ if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(400); exit('درخواست نامعتبر'); }
+ $type=$_POST['type'] ?? '';
+ if ($type==='notice') { $s=$pdo->prepare('INSERT INTO notices(title,body,active) VALUES(?,?,1)'); $s->execute([trim($_POST['title']),trim($_POST['body'])]); $msg='اعلان ثبت شد.'; }
+ if ($type==='ad') { $s=$pdo->prepare('INSERT INTO ads(title,body,image_url,target_url,active) VALUES(?,?,?,?,1)'); $s->execute([trim($_POST['title']),trim($_POST['body']),trim($_POST['image_url']),trim($_POST['target_url'])]); $msg='تبلیغ ثبت شد.'; }
+ if ($type==='version') { $s=$pdo->prepare('UPDATE app_settings SET latest_version=?,minimum_version=?,force_update=?,update_url=?,update_message=? WHERE id=1'); $s->execute([trim($_POST['latest_version']),trim($_POST['minimum_version']),isset($_POST['force_update'])?1:0,trim($_POST['update_url']),trim($_POST['update_message'])]); $msg='تنظیمات نسخه ذخیره شد.'; }
+}
+$_SESSION['csrf']=bin2hex(random_bytes(32)); $settings=$pdo->query('SELECT * FROM app_settings WHERE id=1')->fetch();
+?><!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت LTE</title>
+<style>body{font-family:Tahoma;background:#f3f4f8;margin:0;color:#222}.top{background:#5b5ce2;color:white;padding:20px}.wrap{max-width:900px;margin:20px auto;padding:0 14px}.card{background:white;padding:20px;margin:14px 0;border-radius:15px;box-shadow:0 3px 12px #0001}input,textarea{width:100%;box-sizing:border-box;padding:11px;margin:7px 0;border:1px solid #ddd;border-radius:8px}button{background:#5b5ce2;color:white;border:0;padding:12px 20px;border-radius:8px}label{display:block;margin-top:8px}.ok{color:green}</style>
+<div class="top"><b>پنل مدیریت 5G/4G LTE Mode</b> — <a style="color:white" href="logout.php">خروج</a></div><main class="wrap"><p class="ok"><?=h($msg)?></p>
+<section class="card"><h3>ارسال اعلان</h3><form method="post"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="type" value="notice"><input name="title" placeholder="عنوان اعلان" required><textarea name="body" placeholder="متن اعلان" required></textarea><button>ثبت اعلان</button></form></section>
+<section class="card"><h3>ثبت تبلیغ</h3><form method="post"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="type" value="ad"><input name="title" placeholder="عنوان تبلیغ" required><textarea name="body" placeholder="متن تبلیغ"></textarea><input name="image_url" placeholder="آدرس تصویر HTTPS"><input name="target_url" placeholder="لینک مقصد HTTPS"><button>ثبت تبلیغ</button></form></section>
+<section class="card"><h3>نسخه و به‌روزرسانی اجباری</h3><form method="post"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="type" value="version"><input name="latest_version" value="<?=h($settings['latest_version'])?>" placeholder="آخرین نسخه"><input name="minimum_version" value="<?=h($settings['minimum_version'])?>" placeholder="حداقل نسخه"><label><input style="width:auto" type="checkbox" name="force_update" value="1" <?=$settings['force_update']?'checked':''?>> فعال‌سازی به‌روزرسانی اجباری</label><input name="update_url" value="<?=h($settings['update_url'])?>" placeholder="لینک دانلود نسخه جدید"><textarea name="update_message"><?=h($settings['update_message'])?></textarea><button>ذخیره تنظیمات</button></form></section>
+</main>
