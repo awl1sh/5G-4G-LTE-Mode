@@ -62,6 +62,11 @@ fun readLiveNetwork(context: Context): LiveNetworkInfo {
     val service = try {
         if (tm.serviceState?.state == android.telephony.ServiceState.STATE_IN_SERVICE) "در حال سرویس‌دهی" else "خارج از سرویس"
     } catch (_: Exception) { "نامشخص" }
+    val slots = try {
+        SubscriptionManager.from(context).activeSubscriptionInfoList?.map { info ->
+            "سیم‌کارت ${info.simSlotIndex + 1}: ${info.carrierName ?: info.displayName}"
+        } ?: emptyList()
+    } catch (_: Exception) { emptyList() }
     return LiveNetworkInfo(
         carrier = tm.networkOperatorName?.takeIf { it.isNotBlank() } ?: "نامشخص",
         networkType = type,
@@ -70,6 +75,7 @@ fun readLiveNetwork(context: Context): LiveNetworkInfo {
         rsrq = rsrq,
         roaming = tm.isNetworkRoaming,
         service = service,
-        simState = sim
+        simState = sim,
+        simSlots = slots
     )
 }
