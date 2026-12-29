@@ -13,6 +13,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +53,40 @@ class MainActivity : ComponentActivity() {
 private fun LTEHome(openPage: (String) -> Unit) {
     var selected by remember { mutableIntStateOf(1) }
     var menu by remember { mutableStateOf(false) }
+    var noticeText by remember { mutableStateOf("") }
+    var adText by remember { mutableStateOf("") }
+    var forceUpdate by remember { mutableStateOf(false) }
+    var updateUrl by remember { mutableStateOf("https://github.com/awl1sh/5G-4G-LTE-Mode/releases") }
+    var updateMessage by remember { mutableStateOf("نسخه جدید برنامه در دسترس است.") }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            try {
+                val n = JSONObject(URL("https://hajirobot.ir/v1/ltenetwork/api/v1/notices.php").readText())
+                val items = n.optJSONArray("items")
+                if (items != null && items.length() > 0) {
+                    val first = items.getJSONObject(0)
+                    noticeText = first.optString("title") + "\n" + first.optString("body")
+                }
+            } catch (_: Exception) { }
+            try {
+                val a = JSONObject(URL("https://hajirobot.ir/v1/ltenetwork/api/v1/ads.php").readText())
+                val items = a.optJSONArray("items")
+                if (items != null && items.length() > 0) {
+                    val first = items.getJSONObject(0)
+                    adText = first.optString("title") + "\n" + first.optString("body")
+                }
+            } catch (_: Exception) { }
+            try {
+                val c = JSONObject(URL("https://hajirobot.ir/v1/ltenetwork/api/v1/app-config.php").readText()).optJSONObject("app")
+                if (c != null) {
+                    forceUpdate = c.optBoolean("force_update", false)
+                    updateUrl = c.optString("update_url", updateUrl)
+                    updateMessage = c.optString("message", updateMessage)
+                }
+            } catch (_: Exception) { }
+        }
+    }
     val titles = listOf("اطلاعات سیم‌کارت", "قدرت سیگنال", "تست سرعت", "سوئیچر 4G")
     MaterialTheme(colorScheme = lightColorScheme(primary = Purple, background = Page)) {
         Scaffold(
@@ -70,6 +109,16 @@ private fun LTEHome(openPage: (String) -> Unit) {
             }
         ) { padding ->
             Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+                if (noticeText.isNotBlank()) {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFEDEEFF))) {
+                        Text("اعلان\n$noticeText", Modifier.padding(14.dp), color = Purple)
+                    }
+                }
+                if (adText.isNotBlank()) {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF5DF))) {
+                        Text("تبلیغ\n$adText", Modifier.padding(14.dp), color = Color(0xFF704B00))
+                    }
+                }
                 when (selected) {
                     0 -> InfoPage(openPage)
                     1 -> SignalPage(openPage)
@@ -79,6 +128,16 @@ private fun LTEHome(openPage: (String) -> Unit) {
                 Text("5G/4G LTE Mode • v1.0.0", Modifier.fillMaxWidth().padding(20.dp), color = Color.Gray, fontSize = 12.sp)
             }
         }
+        if (forceUpdate) AlertDialog(
+            onDismissRequest = { },
+            title = { Text("به‌روزرسانی ضروری") },
+            text = { Text(updateMessage) },
+            confirmButton = {
+                TextButton(onClick = {
+                    try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updateUrl))) } catch (_: Exception) { }
+                }) { Text("دریافت نسخه جدید") }
+            }
+        )
         if (menu) AlertDialog(
             onDismissRequest = { menu = false },
             title = { Text("منوی برنامه") },
